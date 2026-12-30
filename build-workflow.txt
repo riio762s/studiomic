@@ -1,0 +1,58 @@
+name: Build plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test the audio engine
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Collect plugin
+        id: collect
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item "build/StudioMic_artefacts/Release/VST3/Studio Mic.vst3" dist -Recurse
+          Copy-Item README.txt, LICENSE.txt dist
+
+      - name: Check the plugin loads and behaves
+        timeout-minutes: 10
+        run: |
+          Invoke-WebRequest "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval
+          $plugin = (Resolve-Path "dist/Studio Mic.vst3").Path
+          $options = "--strictness-level 5 --validate-in-process --validate `"$plugin`""
+          $p = Start-Process "pluginval/pluginval.exe" -ArgumentList $options -NoNewWindow -Wait -PassThru -RedirectStandardOutput pluginval.log
+          Get-Content pluginval.log
+          exit $p.ExitCode
+
+      - name: Save plugin
+        uses: actions/upload-artifact@v7
+        with:
+          name: Studio-Mic-Windows
+          path: dist
+          if-no-files-found: error
+
+      - name: Save plugin that failed its check
+        if: failure() && steps.collect.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Studio-Mic-UNVERIFIED
+          path: |
+            dist
+            pluginval.log

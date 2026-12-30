@@ -1,0 +1,7 @@
+Studio Mic
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3, as published by the Free Software Foundation.
+It comes with ABSOLUTELY NO WARRANTY. Full licence text: https://www.gnu.org/licenses/agpl-3.0.txt
+
+It is built with JUCE (https://juce.com), used here under the AGPLv3.
+VST is a registered trademark of Steinberg Media Technologies GmbH.
